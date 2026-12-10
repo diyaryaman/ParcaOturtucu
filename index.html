@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="Parça parça gelen 3B baskı modellerini yüzeylerinden birbirine oturtup renkleriyle tek dosya yapan araç.">
+<meta name="description" content="Parça parça gelen 3B baskı modellerini birbirine oturtan, renkli modelleri basılabilir parçalara bölen, tablalara dizen ve montaj kılavuzu çıkaran araç.">
 <title>Parça Oturtucu</title>
 <link rel="icon" type="image/svg+xml" href="docs/icon.svg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@500;600&display=swap">
@@ -24,6 +24,7 @@
         <summary><b>1</b>Modeller</summary>
         <div class="row">
           <label class="btn primary" for="filePart">Model ekle (3MF, STL)<input type="file" id="filePart" accept=".3mf,.stl" multiple></label>
+          <button class="btn primary" id="btnAssemble" title="Dosyadaki montaj bilgisi tasarımcının kaydettiği gibidir; dosya hatalı ya da eksik kaydedildiyse parçalar yanlış yere gidebilir. Sonucu kontrol et, gerekirse Ctrl+Z." type="button" hidden>Montaja göre birleştir</button>
           <button class="btn" id="btnSample" type="button">Örnek model</button>
           <button class="btn" id="btnReset" type="button">Hepsini sil</button>
         </div>
@@ -55,9 +56,22 @@
         <dl>
           <dt>Durum</dt><dd id="count">–</dd>
           <dt>Boyut</dt><dd id="dims">–</dd>
-          <dt>Filamentler</dt><dd id="filaments">–</dd>
+          <dt>Kullanılan</dt><dd id="filUsed">–</dd>
           <dt>Tabla</dt><dd id="plateFit">–</dd>
         </dl>
+        <div class="palette">
+          <div class="palhead"><span>Filamentler</span><span class="note" id="palNote"></span></div>
+          <ul class="palrows" id="filaments" aria-label="Filamentler"></ul>
+          <div class="row">
+            <button class="btn small" id="btnAddFil" type="button">Renk ekle</button>
+            <button class="btn small" id="btnPruneFil" type="button" disabled>Kullanılmayanları sil</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="maxFil">En çok filament</label>
+          <input type="number" id="maxFil" min="1" max="16" step="1" value="4">
+          <span></span>
+        </div>
         <div class="field">
           <label for="plate">Tabla (mm)</label>
           <input type="number" id="plate" min="50" step="1" value="256">
@@ -68,16 +82,26 @@
           <button class="btn" id="btnSave" type="button" disabled>STL indir</button>
         </div>
         <label class="check" for="keepProject"><input type="checkbox" id="keepProject"> Kaynak dosyanın yazıcı ayarlarını da taşı</label>
+        <label class="check" for="sepObjects"><input type="checkbox" id="sepObjects"> Her modeli ayrı nesne yap (ayrı basılacak parçalar için, tablaya yan yana dizilir)</label>
+        <div class="field">
+          <label for="plateMode">Tablalar</label>
+          <select id="plateMode"><option value="">Hepsi tek tablada</option><option value="colour">Renk renk tablalar (aynı renkler yan yana)</option><option value="each">Her nesne ayrı tablada</option></select>
+          <span class="num"></span>
+        </div>
+        <label class="check" for="guidePdf"><input type="checkbox" id="guidePdf"> Montaj kılavuzu (PDF) da ekle: parça adları, renkleri, tablaları ve adım adım takılışı</label>
+        <label class="check" for="layFlat"><input type="checkbox" id="layFlat"> Ayrı nesneleri en geniş düz yüzüne yatır (kesim yüzü tablaya gelir)</label>
         <p class="note">Kapalıyken dosyada sadece model, filament numaraları ve boyama olur; dilimleyicide kendi yazıcın ve kendi filamentlerin kalır. Açıkken kaynak dosyanın yazıcı profili de gelir, başka marka dilimleyicide uyarı verebilir.</p>
-        <p class="note" id="saveNote">Birbirine oturmuş modeller tek dosya olarak, bir .zip içinde iner. 3MF'te her parçanın filamenti ve boyaması korunur; STL'de renk olmaz.</p>
+        <p class="note" id="saveNote">Birbirine oturmuş modeller tek dosya olarak, bir .zip içinde iner; hiçbir şey birleştirilmediyse tabladaki bütün modeller ayrı nesneler olarak iner. 3MF'te her parçanın filamenti ve boyaması korunur; STL'de renk olmaz.</p>
       </details>
     </section>
     <div class="view">
       <canvas id="cv" aria-label="3B görünüm"></canvas>
-      <div class="hint"><span>Tıkla: yüzey seç</span><span>Shift+tık: parça seç</span><span>Shift+sürükle: parçayı taşı</span><span>Sürükle: çevir</span><span>Tekerlek: yakınlaş</span><span>Sağ tık sürükle: kaydır</span><span><i class="sw" style="background:#33d6a6"></i> Önerilen yer</span><span><i class="sw" style="background:var(--pick)"></i> Seçili yüzey</span></div>
+      <div class="hint"><span>Tıkla: yüzey seç</span><span>Shift+tık: parça seç</span><span>Shift+sürükle: parçayı taşı</span><span>Sürükle: çevir</span><span>Tekerlek: yakınlaş</span><span>Sağ tık sürükle: kaydır</span><span>Ctrl+Z: geri al</span><span>Del: sil</span><span>Ctrl+D: kopyala</span><span>F: ortala</span><span><i class="sw" style="background:#33d6a6"></i> Önerilen yer</span><span><i class="sw" style="background:var(--pick)"></i> Seçili yüzey</span></div>
       <div class="loading" id="loading" hidden><div class="spin" aria-hidden="true"></div><p id="loadingText">Yükleniyor…</p></div>
       <p class="msg" id="msg" role="status">Menüden modellerini yükle.</p>
       <div class="vbtns">
+        <button class="btn small" id="btnUndo" type="button" title="Geri al (Ctrl+Z)" disabled>Geri al</button>
+        <button class="btn small" id="btnRedo" type="button" title="İleri al (Ctrl+Y)" disabled>İleri al</button>
         <button class="btn small" id="btnMode" type="button" aria-pressed="false">Tıklama: yüzey</button>
         <button class="btn small" id="btnArrange" type="button">Parçaları diz</button>
         <button class="btn small" id="btnCenter" type="button">Ortala</button>
@@ -107,8 +131,25 @@
       <div class="row">
         <button class="btn small" id="btnDetach" type="button" disabled>Parçayı ayır</button>
         <button class="btn small" id="btnSplit" type="button" disabled>Parçalara böl</button>
+        <button class="btn small" id="btnAuto" type="button" disabled title="Seçili parçanın yüzeylerini (kesit yüzleri gibi) diğer modellerin yüzeyleriyle karşılaştırır, en iyi eşleşen yere kendisi oturtur.">Kendiliğinden oturt</button>
+        <button class="btn small" id="btnSnug" type="button" disabled title="Seçili parçayı şeklini bozmadan, karşısındaki yüzeylere en iyi uyacak şekilde döndürüp kaydırır: eşleşen kenarlar ve girintiler üst üste gelir.">Uyan yere oturt</button>
+        <button class="btn small" id="btnGap" type="button" disabled title="Seçili parçayla ona değen parçalar arasında kalan, aşağıdaki değerden dar boşlukları kapatır: yakın yüzeyler birbirine değene kadar esnetilir.">Boşlukları kapat</button>
+        <button class="btn small" id="btnFuse" type="button" disabled title="Gruptaki parçaları tek gövde yapar: birbirine değen yüzeyler silinir, renkler korunur.">Tek gövde yap</button>
         <button class="btn small" id="btnCopySel" type="button" disabled>Parçayı kopyala</button>
         <button class="btn small" id="btnDelSel" type="button" disabled>Parçayı sil</button>
+      </div>
+      <div class="field">
+        <label for="gapMax">Boşluk</label>
+        <input type="number" id="gapMax" min="0.1" max="5" step="0.1" value="1">
+        <span class="num">mm</span>
+      </div>
+      <div class="filrow">
+        <span class="lbl">Filament</span>
+        <div class="filbtns" id="filBtns" role="group" aria-label="Filament"></div>
+      </div>
+      <p class="note" id="filInfo"></p>
+      <div class="row">
+        <button class="btn small" id="btnUnpaint" type="button" disabled>Boyamayı kaldır</button>
       </div>
       <div class="field">
         <label for="depth">Gömme</label>
@@ -126,13 +167,61 @@
         <span class="num">mm</span>
       </div>
       <p class="note">Gömme, parçayı o kadar içeri iter; dilimleyicinin tek katı sayması için hafif bindirme gerekir.</p>
+      <p class="lbl sect">Renge göre böl</p>
+      <p class="note">Seçili modelin her renk bölgesini ayrı parça yapar: sınırı model etrafında halka olan bölgeler (şapka, kol, atkı) dolu parça olarak kesilir; sığ bölgeler (düğme, göz) yüzeyden içeri aşağıdaki kalınlıkta kakma olur. Gövde rengi en büyük tek parça bölgedir. Parçalara pim, gövdeye pim deliği eklenir.</p>
+      <div class="field">
+        <label for="splitDepth">Kalınlık</label>
+        <input type="number" id="splitDepth" min="0.4" max="20" step="0.1" value="1.6">
+        <span class="num">mm</span>
+      </div>
+      <div class="field">
+        <label for="pinDia">Pim çapı</label>
+        <input type="number" id="pinDia" min="0" max="20" step="0.1" value="3">
+        <span class="num">mm</span>
+      </div>
+      <div class="field">
+        <label for="pinLen">Pim boyu</label>
+        <input type="number" id="pinLen" min="0" max="30" step="0.1" value="3">
+        <span class="num">mm</span>
+      </div>
+      <div class="field">
+        <label for="pinClr">Pim boşluğu</label>
+        <input type="number" id="pinClr" min="0" max="1" step="0.05" value="0.1">
+        <span class="num">mm</span>
+      </div>
+      <div class="field">
+        <label for="fitGap">Parça payı</label>
+        <input type="number" id="fitGap" min="0" max="1" step="0.05" value="0.15">
+        <span class="num">mm</span>
+      </div>
+      <div class="field">
+        <label for="shrinkBorder">Sınırı içeri çek</label>
+        <input type="number" id="shrinkBorder" min="0" max="3" step="0.1" value="0">
+        <span class="num">mm</span>
+      </div>
+      <div class="field">
+        <label for="cutShift">Kesim adımı</label>
+        <input type="number" id="cutShift" min="0.05" max="3" step="0.05" value="0.2">
+        <span class="num">mm</span>
+      </div>
+      <div class="row">
+        <button class="btn small" id="btnCutIn" type="button" disabled title="Seçili renk parçasının kesim yüzünü bir adım parçanın içine alır: parça küçülür, dibindeki taşan kenar gövdede kalır.">Kesimi içeri al</button>
+        <button class="btn small" id="btnCutOut" type="button" disabled title="Seçili renk parçasının kesim yüzünü bir adım dışarı çıkarır: parça komşusundan pay alıp büyür.">Kesimi dışarı al</button>
+      </div>
+      <p class="note">Pim boşluğu: delik, pimden her yönde bu kadar geniş (0,1 mm sıkı, 0,2 mm rahat). Parça payı: renk parçaları her yönden bu kadar küçültülür ki gövdeye zorlamadan otursun (0,1–0,2 mm iyi başlangıç; önce küçük bir deneme baskısı al). Sınırı içeri çek: boya bir rengin dışına taştıysa (düğmenin dibine sızmış kırmızı gibi) o renk bölgesi kenarından bu kadar daraltılır, taşan kısım komşu renge geçer. Kesimi içeri/dışarı al: böldükten sonra bir renk parçasını seç; her basışta kesim yüzü bir adım kayar (içeri: parça küçülür, dibindeki taşan kenar gövdede kalır). Sadece düz kesimli parçalarda çalışır, Ctrl+Z ile geri alınır.</p>
+      <div class="row">
+        <button class="btn small" id="btnColorSplit" type="button" disabled title="Renk bölgelerini ayrı parçalara keser, pim ve pim deliği ekler.">Renge göre böl</button>
+        <button class="btn small" id="btnMesh" type="button" disabled title="Açık kenar, delik, ters yüz, tekrar eden ve sıfır alanlı üçgen, içi dışına dönmüş kabuk ve kırıntı arar; bulursa onarır. ">Mesh kontrol ve onar</button>
+      </div>
     </details>
   </main>
 </div>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
 <script src="js/core.js"></script>
 <script src="js/i18n.js"></script>
 <script src="js/app.js"></script>
-</body>
-</html>
+
+</body></html>

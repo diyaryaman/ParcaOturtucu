@@ -4,8 +4,8 @@
 
 # Parça Oturtucu
 
-**Parça parça gelen 3B baskı modellerini, yüzeylerine tıklayarak tek dosyada birleştir.**<br>
-3MF'teki filament atamaları ve fırça boyaması korunur. Kurulum yok, her şey tarayıcıda.
+**Parça parça gelen 3B baskı modellerini yüzeylerine tıklayarak birleştir; renkli modelleri basılabilir parçalara böl.**<br>
+3MF'teki filament atamaları ve fırça boyaması korunur. Parçalar renk renk tablalara dizilir, yanına montaj kılavuzu PDF'i çıkar. Kurulum yok, her şey tarayıcıda.
 
 ![Saf JS](https://img.shields.io/badge/saf-HTML_%2B_JS-f0a548?style=flat-square)
 ![Derleme yok](https://img.shields.io/badge/derleme-yok-8fa5b3?style=flat-square)
@@ -39,8 +39,17 @@ Model sitelerinden inen figürler çoğu zaman kafa, kol, göz gibi ayrı parça
 | **Çok noktalı oturtma** | Oturmuş iki parça arasında yeni çiftlere tıkla (pim ucu ve delik dibi gibi); parça bütün noktalara en iyi uyan konuma oturur. |
 | **Otomatik açı** | Dönüş açısı iki yüzeyin kenar hatlarından bulunur. Simetrik yüzeylerde uyarır, elle ayarlarsın. |
 | **İnce ayar** | Açı, gömme derinliği, yatay ve dikey kaydırma. Her oturtma için ayrı. |
+| **Renge göre bölme** | Boyalı bir modeli her renk ayrı basılacak parçalara keser. Kesim yüzleri yumuşak kapakla kapanır, parçalar arasına pim ve pim deliği eklenir. Gövdeye değmeyen kabuklar (göz, düğme) ayrı parça olur, havada kalmaz. |
+| **Küçük renk ayrıntıları** | Parça çıkarılamayacak kadar küçük renk bölgeleri (göz irisi gibi) bölmeden sonra parçanın üstüne boya olarak geri yazılır. |
+| **Kilitlenen parçalar** | Birbirine gömülü, tek tek takılamayan küçük parçalar (göz beyazı ile siyah çerçevesi gibi) tek boyalı parçada birleşir, AMS ile tek seferde basılır. |
+| **Parça adları** | Bölünen parçalar P01 · Gövde, P02 · Siyah diye adlandırılır; dilimleyicide de bu adlarla açılır. |
+| **Tablalar** | Hepsi tek tablada, renk renk tablalar (aynı renkli parçalar yan yana) ya da her nesne kendi tablasında. Bambu Studio ve OrcaSlicer'da ayrı tablalar olarak açılır. |
+| **Montaj kılavuzu (PDF)** | 3MF'in yanında iner. Kapakta bütün model ve parça listesi; her adımda takılan parça kendi renginde, önceki parçalar soluk, ok takılacağı yeri ve yönü gösterir. Sıra, hiçbir parçanın önü kapanmayacak şekilde hesaplanır. |
+| **Mesh kontrol ve onar** | Açık kenar, delik, ters yüz, tekrar eden ve sıfır alanlı üçgen, içi dışına dönmüş kabuk ve kırıntı arar, onarır. |
+| **Yatırma** | İstersen ayrı nesneler en geniş düz yüzü tablaya gelecek şekilde döndürülür. |
+| **Büyük dosyalar** | Yüzlerce MB'lık, milyonlarca üçgenli 3MF'ler de açılır. |
 | **Renk korunur** | 3MF'te her parçanın filament numarası ve fırça boyaması birebir taşınır. |
-| **3MF ve STL** | İkisini de okur, ikisini de yazar. |
+| **3MF ve STL** | İkisini de okur, ikisini de yazar. Bir şeyler birleştirilmiş olsa da tabladaki her şey tek 3MF'te iner: birleşik gruplar tek nesne, kalanlar ayrı nesne. |
 | **Gizlilik** | Modeller tarayıcıdan çıkmaz, sunucuya hiçbir şey gönderilmez. |
 | **İki dil** | Türkçe ve İngilizce arayüz. |
  
@@ -63,6 +72,15 @@ flowchart LR
 3. Parçada pim ve delik gibi birden fazla bağlantı noktası varsa, aynı iki parça arasında o noktalara da çift çift tıkla. Her çift bağlantıya nokta ekler ve parça bütün noktalara göre yeniden oturur.
 4. Gerekirse **İnce ayar** panelinden açıyı ve gömmeyi düzelt; açıyı elle de yazabilirsin.
 5. **Renkli 3MF indir** ya da **STL indir**.
+### Renge göre bölme
+
+1. Boyalı modeli yükle ve listeden seç.
+2. **Renge göre böl**'e bas. Büyük modelde birkaç dakika sürebilir.
+3. Parçalar P01, P02… diye adlanır; indirme ayarı kendiliğinden **Renk renk tablalar** ve **Montaj kılavuzu** olur.
+4. **Renkli 3MF indir**: 3MF dilimleyici için, `montaj-kilavuzu.pdf` parçaları birleştirmek için.
+
+Basmadan önce PDF'e bir göz at: takılma sırası ve birleşen parçalar otomatik hesaplanır, tuhaf tasarlanmış bir modelde mantıksız bir adım çıkabilir.
+
 ### Fare ve klavye
  
 | Hareket | Ne yapar |
@@ -120,6 +138,9 @@ flowchart LR
 - **Hizalama.** İki yüzeyin alan ağırlıklı merkezi çakıştırılır, normalleri karşı karşıya getirilir. Kalan tek serbestlik olan dönüş açısı, iki yüzeyin sınır hatları arasındaki mesafeyi en aza indiren açı olarak aranır.
 - **Çok noktalı oturtma.** İlk çift iki yüzeyi yüz yüze getirir ve düzlemi belirler. Sonraki çiftlerin merkezleri o düzlemde en küçük kareler yöntemiyle hizalanır; dönüş ve kayma bütün noktalara birlikte uydurulur.
 - **Model ağacı.** Her oturtma, çocuk modelin koordinatlarını ebeveyninkine taşıyan bir bağlantıdır. Ebeveyn taşınınca çocukları da gelir; bir parçayı ayırmak yalnızca o bağlantıyı siler.
+- **Renge göre bölme.** Renk sınırları boyunca kesilir, kesik kapanır (harmonik zar), birbirine kilitlenen parçalar düz kesimle açılır. Sonra her parça kendi kabuklarına ayrılır, 0,5 mm³ altı kırıntılar atılır.
+- **Takılma sırası.** Model küçük küplere bölünür, her parça 26 yönde sürülüp yolunu kesen parçalar bulunur. Model sondan başa sökülür (önü en açık parça önce, en az sürten yönde); takma sırası bunun tersidir.
+- **Kılavuz görselleri.** three.js ile ekran dışında çizilir; her adımda parçanın en iyi göründüğü açı aranır. PDF, JPEG sayfalardan kütüphanesiz yazılır.
 - **Dosya işleme.** 3MF bir zip'tir; tarayıcının `CompressionStream` ve `DecompressionStream` arayüzleriyle, ek kütüphane olmadan açılıp yazılır.
 ## Bilinen sınırlar
  
@@ -131,11 +152,15 @@ flowchart LR
 - **Birleşen model daha çok destek isteyebilir.** Parçalar çoğu zaman desteksiz basılsın diye ayrılmıştır; hepsini birleştirmek her zaman en iyi seçim değildir.
 - **Farklı dosyalardan gelen modeller** birleşince filament numaraları yeniden eşleştirilmez.
 - **Negatif parçalar dosyada oyulmaz.** Ekranda oyuk olarak gösterilir ve içine parça oturtulabilir, ama 3MF'e negatif parça olarak yazılır; gerçek oymayı dilimleyici yapar. STL çıktısında negatif parçalar atlanır.
-- **Kaynak ağdaki delikler** aynen taşınır; dilimleyicinin onarım aracıyla düzeltilebilir.
+- **Kaynak ağdaki delikler** aynen taşınır; **Mesh kontrol ve onar** ya da dilimleyicinin onarım aracıyla düzeltilebilir.
+- **Renge göre bölme boyaya bağlıdır.** Tek renkli bir modelde bölecek bir şey yoktur. Birleşen küçük parçalarda üçten fazla yüzün paylaştığı kenarlar kalabilir; dilimleyici bunları dilimlerken düzeltir.
+- **Kılavuz hazırlamak zaman alır.** Çok parçalı büyük modelde indirmeye birkaç dakika ekler; acelen varsa kutuyu kapat.
+- **STL indir** bütün parçaları tek STL'ye yazar; renkleri ve parça ayrımını korumak için 3MF kullan.
 ## Yol haritası
  
 - [ ] Küresel oturtma (top ve çukur yuva)
 - [ ] Gerçek boolean birleştirme
+- [ ] Parça parça ayrı STL indirme
 - [ ] Farklı dosyalar için filament eşleştirme
 - [ ] İndirmeden önce destek ihtiyacı uyarısı
 - [ ] Standart 3MF renk gruplarını okuma
@@ -146,9 +171,9 @@ Derleme adımı ve bağımlılık kurulumu yok; dosyalar olduğu gibi sunulur.
 ```
 index.html        sayfa iskeleti
 css/style.css     stiller ve tema renkleri
-js/core.js        geometri, hizalama, STL ve 3MF okuma/yazma
+js/core.js        geometri, hizalama, renge göre bölme, onarım, STL ve 3MF okuma/yazma
 js/i18n.js        İngilizce çeviriler
-js/app.js         arayüz, 3B görünüm ve etkileşim
+js/app.js         arayüz, 3B görünüm, tablalar ve montaj kılavuzu
 docs/             ikon ve görseller
 README.md         bu dosya
 README.en.md      İngilizce

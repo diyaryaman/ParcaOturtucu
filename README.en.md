@@ -4,8 +4,8 @@
 
 # Parça Oturtucu
 
-**Join multi-part 3D print models into one file by clicking the faces that should touch.**<br>
-Filament assignments and brush painting in 3MF files are preserved. Nothing to install; it all runs in the browser.
+**Join multi-part 3D print models by clicking the faces that should touch; split painted models into printable parts.**<br>
+Filament assignments and brush painting in 3MF files are preserved. Parts are laid out on plates by colour, with an assembly guide PDF. Nothing to install; it all runs in the browser.
 
 ![Plain JS](https://img.shields.io/badge/plain-HTML_%2B_JS-f0a548?style=flat-square)
 ![No build](https://img.shields.io/badge/build-none-8fa5b3?style=flat-square)
@@ -39,8 +39,17 @@ Figures from model sites often ship as separate pieces such as a head, arms and 
 | **Multi-point seating** | Click more pairs between two seated parts (a pin tip and a hole floor, say); the part moves to the pose that best fits every point. |
 | **Automatic rotation** | The angle is found from the two face outlines. On symmetric faces it warns you and you set it by hand. |
 | **Fine-tuning** | Angle, embed depth, sideways and up/down offset, kept per joint. |
+| **Split by colour** | Cuts a painted model into parts, one per colour. Cut faces are closed with a smooth cap, and pins and pin holes are added between parts. Shells that don't touch the body (eyes, buttons) become separate parts so nothing floats. |
+| **Small colour details** | Colour regions too small to be parts (like an iris) are painted back onto the part after the split. |
+| **Interlocking parts** | Small parts buried in each other that can't be fitted one by one (like an eye white and its black outline) are joined into one painted part that prints in one go with AMS. |
+| **Part names** | Split parts are named P01 · Body, P02 · Black and so on, and open with these names in the slicer. |
+| **Plates** | All on one plate, plates by colour (same colours side by side) or each object on its own plate. Opens as separate plates in Bambu Studio and OrcaSlicer. |
+| **Assembly guide (PDF)** | Downloads next to the 3MF. The cover shows the whole model and a parts list; each step shows the part in its colour, earlier parts faded, and an arrow showing where and which way it goes. The order is worked out so no part gets blocked. |
+| **Mesh check and repair** | Finds and fixes open edges, holes, flipped faces, duplicate and zero-area triangles, inside-out shells and crumbs. |
+| **Lay flat** | Optionally turns separate objects so their largest flat face sits on the plate. |
+| **Large files** | Opens 3MFs of hundreds of MB with millions of triangles. |
 | **Colour preserved** | In 3MF, each part's filament number and brush painting are carried over exactly. |
-| **3MF and STL** | Reads both, writes both. |
+| **3MF and STL** | Reads both, writes both. Even when some parts are joined, everything on the plate downloads in one 3MF: joined groups as one object, the rest as separate objects. |
 | **Privacy** | Models never leave the browser; nothing is sent to a server. |
 | **Two languages** | Turkish and English interface. |
  
@@ -63,6 +72,15 @@ flowchart LR
 3. If the parts have several connection points such as pins and holes, click those in pairs too, between the same two parts. Each pair adds a point to the joint and the part re-seats to fit them all.
 4. Adjust the angle and embed depth in the **Fine-tune** panel if needed; you can type the angle as well.
 5. **Download colour 3MF** or **Download STL**.
+### Split by colour
+
+1. Load the painted model and select it in the list.
+2. Press **Split by colour**. A large model can take a few minutes.
+3. Parts are named P01, P02…; download settings switch to **Plates by colour** and **Assembly guide** on their own.
+4. **Download colour 3MF**: the 3MF is for the slicer, `montaj-kilavuzu.pdf` shows how to put the parts together.
+
+Look over the PDF before printing: the assembly order and the joined parts are worked out automatically, and an oddly designed model can produce a step that makes no sense.
+
 ### Mouse and keyboard
  
 | Gesture | Action |
@@ -120,6 +138,9 @@ flowchart LR
 - **Alignment.** The area-weighted centroids of the two faces are matched and their normals turned to face each other. The one remaining freedom, the rotation, is searched as the angle that minimises the distance between the two face outlines.
 - **Multi-point seating.** The first pair brings the two faces together and sets the plane. The centres of the later pairs are aligned in that plane by least squares; rotation and offset are fitted to all points together.
 - **Model tree.** Each joint maps the child model's coordinates into its parent's. Moving a parent brings its children along; detaching a part only removes that joint.
+- **Split by colour.** The model is cut along colour borders, cuts are closed (harmonic membrane), and interlocking parts are opened with flat cuts. Each part is then separated into its shells and crumbs under 0.5 mm³ are dropped.
+- **Assembly order.** The model is voxelised and each part is swept in 26 directions to find which parts block it. The model is taken apart from the end (the least blocked part first, along the least obstructed direction); the assembly order is the reverse.
+- **Guide pictures.** Drawn off-screen with three.js; each step searches for the angle where the part is most visible. The PDF is written from JPEG pages with no library.
 - **File handling.** A 3MF is a zip; it is read and written with the browser's `CompressionStream` and `DecompressionStream`, with no extra library.
 ## Known limits
  
@@ -131,11 +152,15 @@ flowchart LR
 - **A joined model may need more supports.** Parts are usually split so that each prints without them; joining everything is not always the best choice.
 - **Models from different files** do not have their filament numbers remapped when joined.
 - **Negative parts are not carved in the file.** They show as cavities on screen and you can seat parts inside them, but they are written to the 3MF as negative parts and the slicer does the actual carving. STL output leaves negative parts out.
-- **Holes in the source mesh** are carried over as they are; the slicer's repair tool can fix them.
+- **Holes in the source mesh** are carried over as they are; **Check and repair mesh** or the slicer's repair tool can fix them.
+- **Split by colour depends on paint.** A single-colour model has nothing to split. Joined small parts can keep edges shared by more than two faces; the slicer fixes these when slicing.
+- **Building the guide takes time.** On a large many-part model it adds a few minutes to the download; untick it if you are in a hurry.
+- **Download STL** writes all parts into one STL; use 3MF to keep colours and separate parts.
 ## Roadmap
  
 - [ ] Spherical seating (ball and socket)
 - [ ] True boolean union
+- [ ] Separate STL per part
 - [ ] Filament remapping across files
 - [ ] Support-need warning before download
 - [ ] Reading standard 3MF colour groups
@@ -146,9 +171,9 @@ No build step and no dependencies to install; the files are served as they are.
 ```
 index.html        page skeleton
 css/style.css     styles and theme colours
-js/core.js        geometry, alignment, STL and 3MF reading/writing
+js/core.js        geometry, alignment, split by colour, repair, STL and 3MF reading/writing
 js/i18n.js        English translations
-js/app.js         interface, 3D view and interaction
+js/app.js         interface, 3D view, plates and assembly guide
 docs/             icon and images
 README.md         Turkish
 README.en.md      this file
